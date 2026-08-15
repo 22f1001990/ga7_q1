@@ -1,0 +1,67 @@
+name: TDS GA7 Release Gate
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test-release-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: TDS identity: 22f1001990@ds.study.iitm.ac.in
+        run: echo "TDS identity: 22f1001990@ds.study.iitm.ac.in"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Start server
+        run: |
+          node server.js > server.log 2>&1 &
+          sleep 2
+
+      - name: Test safe preview request
+        run: |
+          curl -f -X POST http://localhost:3000/release-gate \
+            -H "Content-Type: application/json" \
+            -d '{
+              "target":"preview",
+              "event":"pull_request",
+              "ref":"refs/heads/feature",
+              "workflow":{
+                "trigger":"pull_request",
+                "permissions":{
+                  "contents":"read",
+                  "packages":"write",
+                  "id-token":"none"
+                },
+                "testsPassed":true,
+                "matrixComplete":true,
+                "failFast":false,
+                "actions":[
+                  {
+                    "owner":"actions",
+                    "name":"checkout",
+                    "ref":"v4"
+                  }
+                ]
+              },
+              "image":{
+                "multiStage":true,
+                "runsAsRoot":false,
+                "secretMode":"none",
+                "criticalVulnerabilities":0,
+                "digestPinned":true
+              }
+            }' | tee response.json
+
+          grep -q '"decision":"promote"' response.json
