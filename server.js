@@ -43,18 +43,33 @@ function evaluateReleaseGate(body) {
   // 2. Pull requests must use pull_request, not pull_request_target.
   // Tests, matrix and failFast requirements also apply to PRs.
   if (body.event === "pull_request") {
-    if (workflow.trigger !== "pull_request") {
-      violations.push("UNSAFE_PR_TRIGGER");
+  if (workflow.trigger !== "pull_request") {
+    violations.push("UNSAFE_PR_TRIGGER");
     }
 
-    if (
-      workflow.testsPassed !== true ||
-      workflow.matrixComplete !== true ||
+   if (
+     workflow.testsPassed !== true ||
+     workflow.matrixComplete !== true ||
       workflow.failFast !== false
     ) {
-      violations.push("TESTS_INCOMPLETE");
+     violations.push("TESTS_INCOMPLETE");
     }
   }
+  // Pull-request trigger safety
+    if (body.event === "pull_request") {
+        if (workflow.trigger !== "pull_request") {
+            violations.push("UNSAFE_PR_TRIGGER");
+        }
+    }
+
+    // Tests are required for every release
+    if (
+        workflow.testsPassed !== true ||
+        workflow.matrixComplete !== true ||
+        workflow.failFast !== false
+    ) {
+        violations.push("TESTS_INCOMPLETE");
+    }
 
   // 3. Action pinning
   const actions = Array.isArray(workflow.actions)
